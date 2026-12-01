@@ -1,0 +1,7 @@
+Model,Feature Set,Num Features,Accuracy,Precision,Recall,F1,ROC-AUC
+Logistic Regression,All features,30,0.9737,0.9756,0.9524,0.9639,0.996
+Logistic Regression,Reduced,20,0.9737,1.0,0.9286,0.963,0.9944
+SVM (RBF),All features,30,0.9737,1.0,0.9286,0.963,0.9927
+SVM (RBF),Reduced,20,0.9737,0.9756,0.9524,0.9639,0.9911
+Random Forest,All features,30,0.9737,1.0,0.9286,0.963,0.995
+Random Forest,Reduced,20,0.9386,0.9487,0.881,0.9136,0.9917

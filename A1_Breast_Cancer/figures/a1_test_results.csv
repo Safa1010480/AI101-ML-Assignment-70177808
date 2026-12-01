@@ -1,0 +1,4 @@
+Model,Accuracy,Precision (Malignant),Recall (Malignant),F1 (Malignant),ROC-AUC
+Logistic Regression,0.9737,0.9756,0.9524,0.9639,0.996
+SVM (RBF),0.9737,1.0,0.9286,0.963,0.9927
+Random Forest,0.9737,1.0,0.9286,0.963,0.995
