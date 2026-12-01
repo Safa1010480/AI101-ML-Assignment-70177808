@@ -1,0 +1,7 @@
+Model,Class weight,Accuracy,Macro-F1,Weighted-F1,Ordinal MAE,Recall 1,Recall 2,Recall 3,Recall 4,Recall 5,Train time (s)
+Logistic Regression,None,0.658,0.4118,0.6239,0.4448,0.0569,0.2189,0.4515,0.3261,0.9282,15.9
+Logistic Regression,balanced,0.6333,0.4927,0.6418,0.4527,0.439,0.3691,0.461,0.4742,0.7798,11.6
+Linear SVM,None,0.6486,0.4447,0.6293,0.4504,0.187,0.2747,0.4279,0.356,0.8894,10.5
+Linear SVM,balanced,0.6342,0.4574,0.6285,0.4551,0.2846,0.3176,0.4444,0.3709,0.842,12.0
+Random Forest,None,0.5841,0.2261,0.4687,0.6913,0.0,0.0172,0.1986,0.0448,0.9904,43.3
+Random Forest,balanced,0.5785,0.2229,0.4529,0.7225,0.0244,0.0258,0.1584,0.0231,0.9952,51.3
