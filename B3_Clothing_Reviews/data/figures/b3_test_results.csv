@@ -1,5 +1,0 @@
-Model,Class weight,C,Accuracy,Macro-F1,Weighted-F1,Ordinal MAE,Recall 1,Recall 2,Recall 3,Recall 4,Recall 5
-Always 5 stars (baseline),-,-,0.5539,0.1426,0.3949,0.8163,0.0,0.0,0.0,0.0,1.0
-Logistic Regression,balanced,1.0,0.6372,0.4856,0.6463,0.4329,0.4634,0.3233,0.441,0.4715,0.7964
-Linear SVM,balanced,0.1,0.6611,0.4851,0.6494,0.4187,0.4634,0.3233,0.441,0.337,0.8921
-Random Forest,None,-,0.588,0.2235,0.4741,0.682,0.0,0.0,0.191,0.0639,0.9936
