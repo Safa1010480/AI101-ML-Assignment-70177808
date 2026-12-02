@@ -1,0 +1,14 @@
+# A1 and B3 (local Jupyter, Python 3.13)
+numpy==2.3.5
+pandas==2.3.3
+matplotlib==3.10.6
+seaborn==0.13.2
+scikit-learn==1.7.2
+jupyter
+
+# C3 (Google Colab, Tesla T4, Python 3.13, PyTorch 2.14.1)
+torch
+torchvision
+nltk
+pillow
+tqdm
