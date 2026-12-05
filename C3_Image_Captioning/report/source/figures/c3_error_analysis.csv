@@ -1,0 +1,7 @@
+Model,Decoding,Repetition (%),Hit length limit (%),'two' missed (%),Colour not in any reference (%),Female images called male (%),Male images called female (%),Unique captions
+Model 1,Greedy,18.8,5.4,93.2,51.1,37.2,10.7,948
+Model 1,Beam k=3,17.4,4.9,93.2,45.8,37.2,13.4,916
+Model 1,Beam k=5,17.0,4.8,95.3,44.9,32.3,15.4,907
+Model 2,Greedy,18.2,5.4,91.2,48.8,40.9,13.8,870
+Model 2,Beam k=3,15.1,4.2,94.6,45.3,43.3,23.2,826
+Model 2,Beam k=5,13.5,3.1,94.6,45.3,42.7,24.5,794

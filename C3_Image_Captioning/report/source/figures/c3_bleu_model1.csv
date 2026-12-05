@@ -1,0 +1,4 @@
+Model,Decoding,BLEU-1,BLEU-2,BLEU-3,BLEU-4,Distinct words,Avg caption length,Decode time (s)
+Model 1 (ResNet-50),Greedy,0.5617,0.3877,0.2627,0.1759,403,11.66,14.0
+Model 1 (ResNet-50),Beam k=3,0.5664,0.3911,0.2684,0.182,414,12.24,26.8
+Model 1 (ResNet-50),Beam k=5,0.5626,0.3905,0.2676,0.1817,404,12.27,34.3
