@@ -1,0 +1,158 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[a4paper,margin=0.62in,columnsep=0.22in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,amsmath,amssymb,url}
+\usepackage[font=footnotesize,labelfont=bf,skip=2pt]{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titlespacing*{\subsection}{0pt}{3pt}{1pt}
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1em}
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\pagestyle{empty}
+\sloppy
+
+\begin{document}
+
+\twocolumn[{
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}\\[3pt]
+{\large\bfseries Task A1: Breast Cancer Diagnosis from Cell-Nucleus Measurements}\\[2pt]
+{\small Safa Shafique \quad|\quad Roll No.\ 70177808 \quad|\quad Section BSRAI(A)}\\
+{\footnotesize Repository: \texttt{github.com/Safa1010480/AI101-ML-Assignment-70177808} \quad|\quad Instructor: Dr.\ Muhammad Awais}
+\end{center}
+\vspace{2pt}
+}]
+
+\section{Introduction}
+Early and accurate classification of breast masses as malignant or benign is central to cancer screening, where a missed malignancy is far more costly than a false alarm. I trained and compared Logistic Regression, an RBF-kernel SVM and a Random Forest on the Breast Cancer Wisconsin (Diagnostic) data. All three tuned models reached the same test accuracy of 0.9737 (3 errors in 114 cases), and a model that always predicts ``benign'' already reaches 0.6316 accuracy while finding no cancers. The SVM was selected by cross-validation (CV F1 $0.9674 \pm 0.0114$); a post-hoc threshold sweep showed that lowering its threshold to 0.40 raised malignant recall from 0.9286 to 0.9524 at a precision cost of 0.0244.
+
+\section{Problem Statement}
+Given $x \in \mathbb{R}^{30}$ (mean, standard error and worst value of ten nucleus properties), learn $f: x \mapsto y$ with $y \in \{0,1\}$ and malignant $=1$ as the positive class. This is supervised binary classification. Success is measured by recall and F1 of the malignant class and by ROC-AUC. The classes are imbalanced (37.3\% malignant) and a false negative is more costly than a false positive, so accuracy alone is not sufficient.
+
+\section{Dataset Used}
+The Breast Cancer Wisconsin (Diagnostic) dataset \cite{wolberg} (UCI ML Repository, id 17; licence as stated on the UCI page) describes cell nuclei in digitised images of fine-needle aspirates of breast masses. It was loaded with \texttt{sklearn.datasets.load\_breast\_cancer}. scikit-learn codes malignant as 0, so the target was recoded to malignant $=1$, benign $=0$. The data has no missing values and no duplicate handling or row removal was needed (0 rows removed).
+
+\section{Dataset Statistics}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Dataset statistics.}
+\begin{tabular}{@{}p{3.6cm}p{4.4cm}@{}}
+\toprule
+Property & Value \\
+\midrule
+Samples (after cleaning) & 569 (0 removed) \\
+Features (num. / cat. / text) & 30 / 0 / 0 \\
+Target classes & malig. 212 (37.3\%), benign 357 (62.7\%) \\
+Missing values (\%) & 0 \\
+Train / validation / test & 455 / (5-fold CV) / 114 \\
+Feature pairs with $|r|>0.9$ & 21 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\columnwidth]{figures/class_distribution.png}
+\caption{Class distribution of the 569 samples.}
+\end{figure}
+
+The features are on very different scales (mean area averages 654.9, mean radius 14.1), so scaling is required for Logistic Regression and the SVM. Correlation analysis on the full data found 21 pairs with $|r|>0.9$. The strongest are radius--perimeter--area (mean radius with mean perimeter $r=0.998$; worst radius with worst perimeter $0.994$; mean perimeter with mean area $0.987$) and the ``mean'' and ``worst'' versions of the same property (mean radius with worst radius $0.970$).
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised binary classification with three models: Logistic Regression (linear baseline), SVM with RBF kernel (non-linear boundary) and Random Forest (tree ensemble). A majority-class model (always ``benign'') serves as a reference. Every model is a scikit-learn \texttt{Pipeline} with a \texttt{StandardScaler} followed by the classifier.
+
+\subsection{Data Split Approach}
+Stratified 80/20 train/test split with random seed 42 (NumPy and scikit-learn), giving 455 training and 114 test samples. Hyperparameters were tuned with 5-fold stratified CV (shuffled, seed 42) on the training set only, scoring F1 of the malignant class; because the scaler is inside the pipeline, it is fitted on the training folds only. The final model was chosen by CV F1, and the default threshold was checked on out-of-fold training predictions. The set of correlated features to drop was decided from the training data only. The test set was used once for the final evaluation of the models.
+
+\subsection{Parameter Settings}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Hyperparameter search (CV F1 on training set).}
+\scriptsize
+\begin{tabular}{@{}p{0.9cm}p{3.1cm}p{1.7cm}p{1.9cm}@{}}
+\toprule
+Model & Search space & Selected & CV F1 \\
+\midrule
+Log.\ Reg. & $C\in\{0.01,0.1,1,10,100\}$, penalty $\in\{l1,l2\}$ & $C=1$, $l2$ & $0.9640\pm0.0207$ \\
+SVM (RBF) & $C\in\{0.1,1,10,100\}$, $\gamma\in\{\text{scale},0.01,0.05,0.1\}$ & $C=10$, $\gamma=$scale & $0.9674\pm0.0114$ \\
+Rand.\ Forest & trees $\in\{100,200,300\}$, depth $\in\{\text{None},5,10\}$, min split $\in\{2,5\}$ & 100 trees, depth 5, min split 2 & $0.9553\pm0.0284$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+Environment: Jupyter Notebook (Anaconda) on a laptop CPU; Python 3.13.9, scikit-learn 1.7.2, NumPy 2.3.5, pandas 2.3.3; seed 42.
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Test-set results (malignant = positive, 114 samples). Best value per column in bold; $^*$ = selected by CV.}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Acc. & Prec. & Recall & F1 & ROC-AUC \\
+\midrule
+Always ``benign'' & 0.6316 & 0.0000 & 0.0000 & 0.0000 & 0.5000 \\
+Log. Regression & \textbf{0.9737} & 0.9756 & \textbf{0.9524} & \textbf{0.9639} & \textbf{0.9960} \\
+SVM (RBF)$^*$ & \textbf{0.9737} & \textbf{1.0000} & 0.9286 & 0.9630 & 0.9927 \\
+Random Forest & \textbf{0.9737} & \textbf{1.0000} & 0.9286 & 0.9630 & 0.9950 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/a1_roc_curves.png}
+\caption{Test-set ROC curves of the three tuned models.}
+\end{figure}
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{SVM: effect of the decision threshold on the test set (analysis only; 42 malignant, 72 benign).}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Threshold & Precision & Recall & FN & FP \\
+\midrule
+0.50 & 1.0000 & 0.9286 & 3 & 0 \\
+0.40 & 0.9756 & 0.9524 & 2 & 1 \\
+0.30 & 0.9524 & 0.9524 & 2 & 2 \\
+0.20 & 0.8913 & 0.9762 & 1 & 5 \\
+0.10 & 0.8200 & 0.9762 & 1 & 9 \\
+0.05 & 0.7593 & 0.9762 & 1 & 13 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{Best model and why accuracy misleads.} Always predicting ``benign'' gives 0.6316 accuracy with zero recall, so accuracy hides whether cancers are found. The three tuned models tie at 0.9737 accuracy (3 errors each) and differ only in which errors they make: Logistic Regression has 2 false negatives and 1 false positive, SVM and Random Forest have 3 false negatives and none. On 114 test samples this is a difference of one patient, too small to rank the models reliably. I selected the SVM because it had the highest CV F1 (0.9674); Logistic Regression scores marginally higher on the test set (F1 0.9639 vs.\ 0.9630), but the test set was not used to choose.
+
+\textbf{Threshold.} On out-of-fold training predictions the SVM already reached recall $\ge 0.95$ at the default 0.50, so the threshold chosen without the test set stayed at 0.50, and on the test set recall was 0.9286, below the 0.95 target. Lowering the threshold makes the model predict malignant more readily, so false negatives fall and false positives rise (Table 4): at 0.40, recall reaches 0.9524 (FN 3$\to$2) and precision drops by 0.0244 (FP 0$\to$1). At 0.05 there are 13 false positives (precision 0.7593), yet one malignant case is still missed, so no threshold fixes every error. Because 0.40 was found by looking at the test set, it is an analysis result and should be validated on new data.
+
+\textbf{Feature importance.} The largest Logistic Regression coefficients (standardised features) were worst texture (1.4238), radius error (1.2436), worst symmetry and mean concave points, with compactness error the main negative coefficient. The Random Forest ranks worst area, worst concave points, worst radius and worst perimeter highest. The two models rank features differently, partly because correlated features share importance.
+
+\textbf{Dropping correlated features.} Removing 10 features with $|r|>0.9$ on the training data (20 remain) left Logistic Regression and the SVM almost unchanged: accuracy stayed 0.9737, F1 changed by less than 0.001 and ROC-AUC fell slightly (0.9960$\to$0.9944 and 0.9927$\to$0.9911). The Random Forest got worse (accuracy 0.9386, recall 0.8810, F1 0.9136) because the rule dropped worst radius, worst perimeter, worst area and worst concave points, which were its four most important features.
+
+\textbf{Limitations.} The test set has only 114 samples (42 malignant), so one missed cancer changes recall by about 0.024; results come from one split and have no confidence intervals.
+
+\section{Conclusion}
+Linear and kernel models performed as well as a Random Forest on this small, well-separated dataset, and accuracy was nearly identical across models, so recall of malignant cases and the decision threshold matter more than accuracy. Lowering the threshold traded one extra false alarm for one fewer missed cancer. Next I would use repeated cross-validation to compare models and choose the threshold on a separate validation set.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic, Claude Sonnet 5.5) as a tutor for explaining concepts and errors, for step-by-step notebook code and debugging (including correcting a leakage problem in the threshold selection), and for drafting this report. The following parts were generated or substantially assisted by AI: notebook Sections 1--10 and report Sections 1--7. I verified this content by re-running the notebook top to bottom, checking every number in this report against the notebook output, and checking the explanations against the library documentation. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+\setlength{\itemsep}{0pt}
+\bibitem{wolberg} W. H. Wolberg, W. N. Street and O. L. Mangasarian, ``Breast Cancer Wisconsin (Diagnostic),'' UCI Machine Learning Repository, 1995. \url{https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic}
+\bibitem{sklearn} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' JMLR, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
