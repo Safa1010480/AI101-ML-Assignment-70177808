@@ -1,0 +1,3 @@
+Model,Image feature size,Trainable params,Best epoch,Epochs run,Best val loss,Training time (min)
+Model 1 (ResNet-50),2048,2422770,7,10,2.7694,0.54
+Model 2 (EfficientNet-B0),1280,2226162,6,9,2.7896,0.46
