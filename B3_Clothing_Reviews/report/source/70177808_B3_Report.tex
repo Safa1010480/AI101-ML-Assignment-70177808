@@ -1,0 +1,162 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[a4paper,margin=0.62in,columnsep=0.22in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,amsmath,amssymb,url}
+\usepackage[font=footnotesize,labelfont=bf,skip=2pt]{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection}{0.4em}{}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titlespacing*{\subsection}{0pt}{3pt}{1pt}
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1em}
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\pagestyle{empty}
+\sloppy
+
+\begin{document}
+
+\twocolumn[{
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}\\[3pt]
+{\large\bfseries Task B3: Predicting Clothing Review Star Ratings from Text and Customer Data}\\[2pt]
+{\small Safa Shafique \quad|\quad Roll No.\ 70177808 \quad|\quad Section BSRAI(A)}\\
+{\footnotesize Repository: \texttt{github.com/Safa1010480/AI101-ML-Assignment-70177808} \quad|\quad Instructor: Dr.\ Muhammad Awais}
+\end{center}
+\vspace{2pt}
+}]
+
+\section{Introduction}
+Online shops receive thousands of reviews, and a star rating (1--5) is the quickest summary of how a customer felt. I predict the star rating of a women's clothing review from its text plus customer and product information, using TF-IDF features with Logistic Regression, a Linear SVM and a Random Forest. The best test accuracy was 0.6611 (Linear SVM), but accuracy is misleading here because always predicting 5 stars already gives 0.5539. Judged by macro-F1, Logistic Regression (0.4856) and the Linear SVM (0.4851) are tied and the Random Forest is far behind (0.2235). The column \textit{Recommended IND} was not used as a feature.
+
+\section{Problem Statement}
+Given a review's title, text, age, positive-feedback count, and division, department and class names, predict the rating $y\in\{1,2,3,4,5\}$. This is supervised 5-class classification with ordered classes. Because the classes are imbalanced (55.4\% are 5 stars), I report accuracy, macro-F1, weighted-F1, per-class recall and the mean absolute error in stars (MAE), which measures how far wrong a prediction is. \textit{Recommended IND} is excluded because it is almost a restatement of the rating: a customer who recommends an item nearly always gives a high rating, so it would leak the answer.
+
+\section{Dataset Used}
+Women's E-Commerce Clothing Reviews (Kaggle, \texttt{nicapotato/womens-ecommerce-clothing-reviews}) \cite{kaggle}; year and licence as stated on the Kaggle page \textcolor{red}{[TODO: check year and licence]}. It has 23,486 reviews. I removed 845 rows with empty review text and 5 duplicates, leaving 22,636. Title is missing in 3,810 rows (16.2\%) and was kept as empty text. The three product-category columns have 14 missing values each and were filled with ``Unknown''. Text (title + review) is converted to TF-IDF; numeric columns are scaled; categories are one-hot encoded.
+
+\section{Dataset Statistics}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Dataset statistics.}
+\begin{tabular}{@{}p{3.3cm}p{4.7cm}@{}}
+\toprule
+Property & Value \\
+\midrule
+Samples (after cleaning) & 22,636 (850 removed) \\
+Features (num./cat./text) & 3 / 3 / 1 (title + text) \\
+Final feature count & 20,035 (20,000 + 3 + 32) \\
+Rating 1/2/3/4/5 & 821 / 1,549 / 2,823 / 4,908 / 12,535 \\
+Missing (\%) & Title 16.2, text 3.6 (rows removed), categories $<$0.1 \\
+Train/val/test & 15,845 / 3,395 / 3,396 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/b3_eda.png}
+\caption{Exploratory plots: rating distribution and review length by rating.}
+\end{figure}
+
+Reviews are about 61--68 words on average for every rating (maximum about 121 words, so long reviews appear truncated). Age ranges 18--99 (mean 43.3). The feedback count was skewed (skewness 6.38) and was reduced to 1.04 with $\log(1+x)$.
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised 5-class classification. Features: TF-IDF of title and review (unigrams and bigrams, \texttt{min\_df}=2, 20,000 features, sublinear TF, no stop-word removal), standardised Age, $\log(1+\text{feedback})$ and review length, and one-hot division/department/class. Models: Logistic Regression and Linear SVM (linear models suit sparse high-dimensional text) and a Random Forest (for comparison). A ColumnTransformer inside a Pipeline is fitted on training data only. An always-5-stars model is the baseline.
+
+\subsection{Data Split Approach}
+Stratified 70/15/15 split (two \texttt{train\_test\_split} calls, seed 42), keeping the rating proportions in each part. All choices (class weighting, $C$, model) were made on the validation set by macro-F1. The test set was used once for the final results and was not used for tuning.
+
+\subsection{Parameter Settings}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Settings; selection by validation macro-F1.}
+\scriptsize
+\begin{tabular}{@{}p{1.2cm}p{3.4cm}p{3.2cm}@{}}
+\toprule
+Model & Search space & Selected \\
+\midrule
+Log.\ Reg. & $C\in\{0.1,0.3,1,3,10\}$, class weight $\in\{$none, balanced$\}$ & $C=1$, balanced (val.\ macro-F1 0.4927), max\_iter 3000 \\
+Linear SVM & $C\in\{0.01,0.03,0.1,0.3,1\}$, same weights & $C=0.1$, balanced (0.4794), max\_iter 5000 \\
+Rand.\ Forest & 200 trees, same weights & weight none (0.2261) \\
+\bottomrule
+\end{tabular}
+\end{table}
+Environment: Jupyter Notebook (Anaconda); Python 3.13.9, scikit-learn 1.7.2, pandas 2.3.3; seed 42.
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table*}[t]
+\centering\footnotesize
+\caption{Test-set results (3,396 reviews). Best per column in bold. R$k$ = recall of the $k$-star class; MAE in stars.}
+\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+Model & Acc. & Macro-F1 & Wt-F1 & MAE & R1 & R2 & R3 & R4 & R5 \\
+\midrule
+Always 5 stars & 0.5539 & 0.1426 & 0.3949 & 0.8163 & 0.000 & 0.000 & 0.000 & 0.000 & 1.000 \\
+Log.\ Reg.\ (balanced) & 0.6372 & \textbf{0.4856} & 0.6463 & 0.4329 & \textbf{0.463} & \textbf{0.323} & \textbf{0.441} & \textbf{0.472} & 0.796 \\
+Linear SVM (balanced) & \textbf{0.6611} & 0.4851 & \textbf{0.6494} & \textbf{0.4187} & \textbf{0.463} & \textbf{0.323} & \textbf{0.441} & 0.337 & 0.892 \\
+Random Forest & 0.5880 & 0.2235 & 0.4741 & 0.6820 & 0.000 & 0.000 & 0.191 & 0.064 & \textbf{0.994} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/b3_confusion_matrix.png}
+\caption{Confusion matrix of the selected model on the test set (counts and row percentages).}
+\end{figure*}
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Ablation (Log.\ Reg., balanced, test set) and 3-class view.}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Setting & Acc. & Macro-F1 & MAE \\
+\midrule
+Structured only (35 feat.) & 0.2833 & 0.2024 & 1.4602 \\
+Text only (20,000) & 0.6402 & 0.4896 & 0.4326 \\
+Text + structured & 0.6372 & 0.4856 & 0.4329 \\
+3-class (grouped from 5) & 0.8195 & 0.6344 & -- \\
+3-class (trained directly) & 0.8218 & 0.6622 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{Which model is best.} By accuracy the Linear SVM is highest (0.6611) and by macro-F1 Logistic Regression is highest (0.4856), but the macro-F1 gap is 0.0005 and the models make different predictions on 431 of 3,396 reviews, so I treat them as tied. The SVM scores higher accuracy because it predicts 5 stars more often (recall 0.892 vs.\ 0.796): it correctly labels 1,678 of 1,881 five-star reviews against 1,498 for Logistic Regression, but only 248 of 736 four-star reviews against 347. For a business that needs to find unhappy customers, Logistic Regression is the safer choice.
+
+\textbf{Class imbalance and weighting.} On validation, class weighting lowered Logistic Regression accuracy (0.6580 to 0.6333) but raised macro-F1 (0.4118 to 0.4927) and the 1-star recall from 0.0569 to 0.4390. Without it the model mostly predicts the majority class. The Random Forest did not benefit (macro-F1 0.2261 vs.\ 0.2229), never found 1- or 2-star reviews, and is no better than a baseline for minority classes. Its trees split on a few strong words in a 20,000-dimension sparse space and do not use the many weak word signals that linear models add up.
+
+\textbf{Adjacent ratings.} The MAE of 0.4329 for Logistic Regression (baseline 0.8163) shows that most errors are small. Only 22 of 3,396 reviews (0.6\%) with true rating 1--2 were predicted as 4--5, while 127 reviews with true rating 3 were predicted as 1--2. Of the 1,232 errors, 1,032 (83.8\%) are off by one star, 169 (13.7\%) by two, 24 (1.9\%) by three and 7 (0.6\%) by four. The six most confused pairs are all neighbours: true 5 predicted 4 (333 reviews), true 4 predicted 5 (207), true 4 predicted 3 (140), true 2 predicted 3 (96), true 3 predicted 2 (89) and true 3 predicted 4 (88). Neighbouring stars overlap in wording, so these errors are expected.
+
+\textbf{Do structured features help?} No measurable gain: text-only reached macro-F1 0.4896 against 0.4856 with all features, and structured features alone gave 0.2024 (accuracy 0.2833). Validation agreed (0.4886 vs.\ 0.4927). The text carries the information about the rating.
+
+\textbf{Three classes.} Grouping into negative (1--2), neutral (3) and positive (4--5) raised accuracy to 0.8195. Training directly on 3 classes gave 0.8218 and macro-F1 0.6622, with recalls 0.611, 0.573 and 0.891. Positive reviews are found well but 226 of 424 neutral reviews are labelled positive, so the neutral class remains hard. A shop that only needs to flag complaints would use the 3-class model, while the 5-class model gives finer information.
+
+\textbf{Misclassified reviews.} (1) ID 21091: true 5, predicted 4 (``Slimmer than it looks''): praise with a small reservation. (2) ID 1749: true 3, predicted 1 (a romper that shrank): a mixed review with strong negative words. (3) ID 7957: true 2, predicted 4 (``Nice idea !!! I really wanted to love this waistcoat''): the negative meaning is expressed through disappointment, while the positive words dominate, and TF-IDF ignores word order. These are mostly ambiguous labels rather than model faults.
+
+\textbf{Limitations.} TF-IDF ignores word order and context; the review text appears truncated at about 121 words; results come from one split without confidence intervals; and star ratings are subjective, so neighbouring classes overlap.
+
+\section{Conclusion}
+Text alone predicts ratings well enough (macro-F1 about 0.49), structured features add nothing, and class weighting is needed to find minority ratings. Logistic Regression and the Linear SVM are tied, and the Random Forest is not suitable here. Next I would try a pretrained language model, which can read word order.
+
+\section*{AI Use Disclosure}
+I used Claude (Anthropic, Claude Sonnet 5.5) as a tutor for explaining concepts and errors, for step-by-step notebook code and debugging, and for drafting this report. The following parts were generated or substantially assisted by AI: the B3 notebook sections and report Sections 1--7. I verified this content by re-running the notebook top to bottom, checking every number in this report against the notebook output, and checking explanations against the library documentation. All experiments, results and analysis were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+\setlength{\itemsep}{0pt}
+\bibitem{kaggle} N. Nicapotato, ``Women's E-Commerce Clothing Reviews,'' Kaggle. \url{https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews}
+\bibitem{sklearn} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' JMLR, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
